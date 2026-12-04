@@ -36,6 +36,7 @@ import { getReclutadorId } from '@/modules/empresas/queries'
 import { formatFecha } from '@/lib/fecha'
 import { getFormularioDePuesto, getRespuestasDePostulacion } from '@/modules/preselector/queries'
 import { evaluarRespuestasCriticas } from '@/modules/preselector/evaluador'
+import { puedeConsultarAsistente } from '@/modules/asistente/acceso'
 import { NotasPanel } from './notas-panel'
 import { requireEmpresaCargada } from '@/lib/guards'
 
@@ -154,12 +155,13 @@ export default async function PostulanteDetallePage({
 
   // El contexto de la postulación solo depende del id de la URL y del reclutador,
   // no del postulante: corre en paralelo con el detalle y las notas.
-  const [postulante, notas, { motivoDescarte, respuestasFormulario }] = await Promise.all([
+  const [postulante, notas, { motivoDescarte, respuestasFormulario }, asistenteDisponible] = await Promise.all([
     getPostulanteDetalle(id),
     getNotasPrivadas(id),
     postulacionId
       ? cargarContextoPostulacion(id, postulacionId)
       : Promise.resolve<ContextoPostulacion>({ motivoDescarte: null, respuestasFormulario: [] }),
+    puedeConsultarAsistente(id),
   ])
 
   if (!postulante) notFound()
@@ -231,14 +233,40 @@ export default async function PostulanteDetallePage({
             )}
           </div>
 
-          {/* AI assistant CTA */}
-          <Link
-            href={`/reclutador/asistente?postulante=${id}`}
-            className={buttonClassName({ variant: 'tonal' })}
-          >
-            <SparklesIcon size={16} />
-            Consultar Asistente IA
-          </Link>
+          {/* AI assistant CTA — only for candidates who applied to one of the
+              recruiter's job posts (same rule as the assistant page and action). */}
+          {asistenteDisponible ? (
+            <Link
+              href={`/reclutador/asistente?postulante=${id}`}
+              className={buttonClassName({ variant: 'tonal' })}
+            >
+              <SparklesIcon size={16} />
+              Consultar Asistente IA
+            </Link>
+          ) : (
+            <div className="flex max-w-56 flex-col items-end gap-1.5">
+              {/* aria-disabled instead of disabled: the button stays focusable, so
+                  screen readers announce the hint below while tabbing. It has no
+                  action, so clicking it does nothing. */}
+              <button
+                type="button"
+                aria-disabled="true"
+                aria-describedby="asistente-no-disponible"
+                className={buttonClassName({
+                  variant: 'tonal',
+                  className:
+                    'aria-disabled:cursor-not-allowed aria-disabled:bg-neutral-100 aria-disabled:text-neutral-400 ' +
+                    'aria-disabled:hover:bg-neutral-100 aria-disabled:active:translate-y-0',
+                })}
+              >
+                <SparklesIcon size={16} />
+                Consultar Asistente IA
+              </button>
+              <p id="asistente-no-disponible" className="text-right text-xs text-muted">
+                Disponible cuando el candidato se postule a uno de tus puestos.
+              </p>
+            </div>
+          )}
         </div>
       </Card>
 
