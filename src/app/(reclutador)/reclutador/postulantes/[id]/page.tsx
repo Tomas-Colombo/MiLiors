@@ -188,8 +188,11 @@ export default async function PostulanteDetallePage({
 
       {/* Header card */}
       <Card>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
+        {/* Column on mobile; row from sm up, where the info column takes the free
+            width (min-w-0 lets its chips wrap) and the CTA keeps its size on the
+            right instead of dropping below when there are many competencias. */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1 space-y-2">
             {/* Avatar placeholder + name */}
             <div className="flex items-center gap-3">
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-tint text-primary-600">
@@ -235,6 +238,7 @@ export default async function PostulanteDetallePage({
 
           {/* AI assistant CTA — only for candidates who applied to one of the
               recruiter's job posts (same rule as the assistant page and action). */}
+          <div className="shrink-0">
           {asistenteDisponible ? (
             <Link
               href={`/reclutador/asistente?postulante=${id}`}
@@ -244,7 +248,7 @@ export default async function PostulanteDetallePage({
               Consultar Asistente IA
             </Link>
           ) : (
-            <div className="flex max-w-56 flex-col items-end gap-1.5">
+            <div className="flex max-w-56 flex-col items-start gap-1.5 sm:items-end">
               {/* aria-disabled instead of disabled: the button stays focusable, so
                   screen readers announce the hint below while tabbing. It has no
                   action, so clicking it does nothing. */}
@@ -262,11 +266,12 @@ export default async function PostulanteDetallePage({
                 <SparklesIcon size={16} />
                 Consultar Asistente IA
               </button>
-              <p id="asistente-no-disponible" className="text-right text-xs text-muted">
+              <p id="asistente-no-disponible" className="text-xs text-muted sm:text-right">
                 Disponible cuando el candidato se postule a uno de tus puestos.
               </p>
             </div>
           )}
+          </div>
         </div>
       </Card>
 
